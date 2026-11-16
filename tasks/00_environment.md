@@ -8,7 +8,7 @@ ramkę, a nie ma adresowania typu „do kogo". Oraz przygotować `vcan0`.
 ## Wymagania wstępne
 
 - Arch Linux, dostęp do `sudo`.
-- Moduły jądra `vcan` i `can-isotp` (na tym systemie są dostępne).
+- Moduły jądra `vcan` i `can-isotp`.
 
 ## Teoria
 
@@ -51,11 +51,11 @@ ramkę, a nie ma adresowania typu „do kogo". Oraz przygotować `vcan0`.
 
 ## Kody / komendy
 
-| Komenda | Znaczenie |
-|---|---|
-| `ip link add ... type vcan` | tworzy wirtualny interfejs CAN |
-| `ip link set up vcan0` | włącza interfejs |
-| `candump vcan0` | wypisuje wszystkie ramki |
+| Komenda                      | Znaczenie                         |
+| ---------------------------- | --------------------------------- |
+| `ip link add ... type vcan`  | tworzy wirtualny interfejs CAN    |
+| `ip link set up vcan0`       | włącza interfejs                  |
+| `candump vcan0`              | wypisuje wszystkie ramki          |
 | `cansend vcan0 123#DEADBEEF` | wysyła ramkę ID=`0x123`, dane 4 B |
 
 ## Definicja ukończenia
