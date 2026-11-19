@@ -14,12 +14,12 @@ większego niż 8 bajtów. Bez tego etapu UDS to magia.
 
 Zobacz `CHEATSHEET.md` sekcja 3. Skrót: bajt 0 (PCI) niesie typ ramki w górnym nibble.
 
-| Typ | PCI | Opis |
-|---|---|---|
-| SF | `0x0L` | dane ≤ 7 B, L = długość |
-| FF | `0x1H` | początek długiego komunikatu, H+L1 = 12-bitowa długość |
-| CF | `0x2N` | kontynuacja, N = numer sekwencji |
-| FC | `0x3F` | kontrola przepływu (status, BlockSize, STmin) |
+| Typ | PCI    | Opis                                                   |
+| --- | ------ | ------------------------------------------------------ |
+| SF  | `0x0L` | dane ≤ 7 B, L = długość                                |
+| FF  | `0x1H` | początek długiego komunikatu, H+L1 = 12-bitowa długość |
+| CF  | `0x2N` | kontynuacja, N = numer sekwencji                       |
+| FC  | `0x3F` | kontrola przepływu (status, BlockSize, STmin)          |
 
 ## Kroki
 
@@ -44,12 +44,12 @@ Zobacz `CHEATSHEET.md` sekcja 3. Skrót: bajt 0 (PCI) niesie typ ramki w górnym
 
 ## Kody / bajty
 
-| Ramka | Bajty | Rola |
-|---|---|---|
-| FF | `10 11 57 44 42 31 32 33` | start, 6 B danych |
-| FC | `30 00 00` | pozwolenie na nadawanie |
-| CF1 | `21 34 35 36 37 38 39 30` | bajty 7–13 |
-| CF2 | `22 31 32 33 34 00 00 00` | bajty 14–17 + pad |
+| Ramka | Bajty                     | Rola                    |
+| ----- | ------------------------- | ----------------------- |
+| FF    | `10 11 57 44 42 31 32 33` | start, 6 B danych       |
+| FC    | `30 00 00`                | pozwolenie na nadawanie |
+| CF1   | `21 34 35 36 37 38 39 30` | bajty 7–13              |
+| CF2   | `22 31 32 33 34 00 00 00` | bajty 14–17 + pad       |
 
 Podpowiedź: liczba CF = ceil((len − 6) / 7). Dla 17 B → ceil(11/7) = 2.
 
@@ -65,3 +65,15 @@ Podpowiedź: liczba CF = ceil((len − 6) / 7). Dla 17 B → ceil(11/7) = 2.
 - Brak FC po stronie odbiorcy → nadawca (w trybie wait) nigdy nie wyśle CF.
 - Zły SN → odbiorca odrzuca CF i zgłasza błąd sekwencji.
 - Zapomniany pad → krótsza ramka niż 8 B (w vcan działa, ale odbiega od realiów).
+
+## Todos
+
+- [x] single frame message zaimplementować
+- [x] zaimplementować header dla FF
+- [x] wysłanie FF
+- [x] waiter na FC
+- [x] chunkowanie paczki
+- [x] dodanie paddingu
+- [ ] listener, obługa FF -> wysłanie FC
+- [ ] listener, buffer na wiadomość i wypełnianie CFkami
+- [ ] implementacja z kernelowym isotp i porównanie wyników
