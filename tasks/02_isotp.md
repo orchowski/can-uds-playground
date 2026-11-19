@@ -68,12 +68,37 @@ Podpowiedź: liczba CF = ceil((len − 6) / 7). Dla 17 B → ceil(11/7) = 2.
 
 ## Todos
 
+### Nadawca (`lib.py`)
+
 - [x] single frame message zaimplementować
 - [x] zaimplementować header dla FF
 - [x] wysłanie FF
 - [x] waiter na FC
 - [x] chunkowanie paczki
 - [x] dodanie paddingu
-- [ ] listener, obługa FF -> wysłanie FC
-- [ ] listener, buffer na wiadomość i wypełnianie CFkami
-- [ ] implementacja z kernelowym isotp i porównanie wyników
+- [ ] wpiąć `wait_for_fc` przed wysłaniem CF (test: bez FC → `TimeoutError`)
+- [ ] obsłużyć statusy WT (`1`) i OVFLW (`2`) zamiast tylko CTS
+- [ ] (opcjonalnie) respektować STmin między CF
+- [ ] (opcjonalnie) długość > 0xFFF — FF escape z 4-bajtową długością
+
+### Odbiorca (`listener.py` / `recv_isotp`)
+
+- [x] SF → zwróć dane
+- [x] FF → odczytaj 12-bitową długość, zapisz pierwsze 6 B, wyślij FC
+      `30 00 00` na `RX`
+- [x] bufor i dopisywanie danych z CF
+- [x] walidacja SN (`(prev + 1) & 0x0F`),
+- [x] zakończ po `expected_len` i utnij pad (długość z FF, nie z DLC)
+- [x] nowy FF/SF w trakcie składania - detekcja
+- [x] timeout `N_Cr` między CF
+- [ ] (opcjonalnie) FC z BS/STmin innym niż 0
+
+### Weryfikacja
+
+- [x] implementacja przez `can-isotp` i porównanie sekwencji na `candump`
+
+# Wnioski
+
+- tylko paddingi się różnią, trochę niespójnie to zrobiłem bo FC u mnie nie ma paddingu a CF już tak
+- implementacja jest prosta choć ma kilka rzeczy do poprawy żeby wspierać pełen standard
+- kernelowe biblioteki mega ułatwiają życie i jeszcze działają szybciej - brać i używać tak po prostu

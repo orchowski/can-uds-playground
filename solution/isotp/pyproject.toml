@@ -1,5 +1,5 @@
 [project]
-name = "isotp"
+name = "uds-isotp"
 version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
@@ -7,11 +7,14 @@ authors = [
   { name = "Aleksander Orchowski", email = "orchowskialeksander@gmail.com" },
 ]
 requires-python = ">=3.14"
-dependencies = ["python-can>=4.6.1"]
+dependencies = [
+    "can-isotp>=2.0.7",
+    "python-can>=4.6.1",
+]
 
 [project.scripts]
-main = "isotp:main"
-listener = "isotp:listener"
+main = "uds_isotp:main"
+listener = "uds_isotp.listener:main"
 
 [build-system]
 requires = ["uv_build>=0.13.8,<0.14.0"]
