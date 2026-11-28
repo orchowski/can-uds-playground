@@ -58,11 +58,11 @@ Zbudować dyspozytor UDS: rozpoznaje SID, woła handler, zwraca SID+0x40 albo
 
 ## Kody / bajty
 
-| Żądanie | Odpowiedź | Znaczenie |
-|---|---|---|
-| `3E 00` | `7E 00` | TesterPresent OK |
+| Żądanie | Odpowiedź  | Znaczenie                      |
+| ------- | ---------- | ------------------------------ |
+| `3E 00` | `7E 00`    | TesterPresent OK               |
 | `10 03` | `7F 10 11` | (na razie) usługa nieobsłużona |
-| `99` | `7F 99 11` | nieznana usługa |
+| `99`    | `7F 99 11` | nieznana usługa                |
 
 ## Definicja ukończenia
 
