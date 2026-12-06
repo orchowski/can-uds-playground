@@ -1,36 +1,25 @@
 import can
 
-from uds_sim.consts import RX, TX
+from uds_sim.consts import NEGATIVE_RESPONSE, RX, TX, Nrc
+from uds_sim.ecu_sessions import UdsError, handle_tester_present
 from uds_sim.lib_kernel import recv_isotp, send_isotp
+from uds_sim.lib_uds import sid
 
-HANDLERS = {}
-
-
-def handler(sid):
-    def deco(fn):
-        HANDLERS[sid] = fn
-        return fn
-
-    return deco
+HANDLERS = {0x3E: handle_tester_present}
 
 
-class UdsError(Exception):
-    def __init__(self, nrc: int):
-        super().__init__(f"NRC 0x{nrc:02X}")
-        self.nrc = nrc
-
-
-def handle(req: bytes) -> bytes | None:
-    # TODO: pusty request -> None
-    # TODO: nieznany SID -> bytes([0x7F, sid, 0x11])
-    # TODO: wywołaj handler; przy UdsError -> bytes([0x7F, sid, e.nrc])
-    raise NotImplementedError("dyspozytor UDS - do uzupełnienia")
-
-
-# TODO: TesterPresent
-# @handler(0x3E)
-# def tester_present(req: bytes) -> bytes:
-#     return bytes([0x7E, req[1]])
+def handle(uds_payload: bytes) -> bytes | None:
+    if uds_payload is None or len(uds_payload) == 0:
+        return None
+    service_id = sid(uds_payload)
+    handler = HANDLERS.get(service_id)
+    try:
+        if handler is None:
+            return bytes([NEGATIVE_RESPONSE, service_id, Nrc.SERVICE_NOT_SUPPORTED])
+        else:
+            return handler(uds_payload)
+    except UdsError as e:
+        return bytes([NEGATIVE_RESPONSE, service_id, e.nrc])
 
 
 def main():
