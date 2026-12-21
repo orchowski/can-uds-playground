@@ -32,7 +32,7 @@ def main():
     print(f"ECU listens on 0x{TX:03X}...")
     try:
         while True:
-            handle_sessions_expiration(ttl=30)
+            handle_sessions_expiration(ttl=5)
             try:
                 req = recv_isotp(bus, TX, RX, timeout=0.1)
             except TimeoutError:
