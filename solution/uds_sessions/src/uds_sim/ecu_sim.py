@@ -1,11 +1,16 @@
 import can
 
 from uds_sim.consts import NEGATIVE_RESPONSE, RX, TX, Nrc
-from uds_sim.ecu_sessions import UdsError, handle_tester_present
+from uds_sim.ecu_sessions import (
+    UdsError,
+    handle_diagnostic_session_control,
+    handle_sessions_expiration,
+    handle_tester_present,
+)
 from uds_sim.lib_kernel import recv_isotp, send_isotp
 from uds_sim.lib_uds import sid
 
-HANDLERS = {0x3E: handle_tester_present}
+HANDLERS = {0x3E: handle_tester_present, 0x10: handle_diagnostic_session_control}
 
 
 def handle(uds_payload: bytes) -> bytes | None:
@@ -27,8 +32,9 @@ def main():
     print(f"ECU listens on 0x{TX:03X}...")
     try:
         while True:
+            handle_sessions_expiration()
             try:
-                req = recv_isotp(bus, TX, RX)
+                req = recv_isotp(bus, TX, RX, timeout=0.1)
             except TimeoutError:
                 continue
             print(f"request:  {req.hex(' ')}")
