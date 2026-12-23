@@ -7,7 +7,6 @@ from uds_sim.ecu_nvm import load_nvm, save_nvm
 from uds_sim.lib_uds import security_key
 
 MAX_ATTEMPTS = 3
-LOCKOUT_S = 10
 
 
 class UdsError(Exception):
@@ -25,10 +24,18 @@ class SessionType(IntEnum):
 class UdsSession:
     type: SessionType
     last_active: float
+    unlocked: bool
+    seed: bytes | None
+    attempts: int
+    blocked: bool
 
     def __init__(self, type: SessionType):
         self.type = type
         self.last_active = time.monotonic()
+        self.unlocked = False
+        self.seed = None
+        self.attempts = 0
+        self.blocked = False
 
     def waits_for(self) -> float:
         return time.monotonic() - self.last_active
@@ -39,17 +46,9 @@ class UdsSession:
 
 class StateHolder:
     session: UdsSession
-    unlocked: bool
-    seed: bytes | None
-    attempts: int
-    lockout_until: float | None
 
     def __init__(self, session: UdsSession):
         self.session = session
-        self.unlocked = False
-        self.seed = None
-        self.attempts = 0
-        self.lockout_until = None
 
 
 state = StateHolder(UdsSession(SessionType.DEFAULT))
@@ -72,8 +71,6 @@ def handle_diagnostic_session_control(payload: bytes) -> bytes:
     if sub not in [session_type.value for session_type in SessionType]:
         raise UdsError(Nrc.SUB_FUNCTION_NOT_SUPPORTED)
     state.session = UdsSession(SessionType(sub))
-    if sub == SessionType.DEFAULT:
-        reset_security()
     print(f"session {state.session.type}")
     #             +x40,sess, max resp t, timeout
     #                           2B           2B
@@ -119,7 +116,7 @@ def handle_write_data_by_id(payload: bytes) -> bytes:
     if did == 0xF190:
         if state.session.type != SessionType.EXTENDED:
             raise UdsError(Nrc.SERVICE_NOT_SUPPORTED_IN_ACTIVE_SESSION)
-        if not state.unlocked:
+        if not state.session.unlocked:
             raise UdsError(Nrc.SECURITY_ACCESS_DENIED)
         if len(value) != size:
             raise UdsError(Nrc.INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT)
@@ -129,34 +126,20 @@ def handle_write_data_by_id(payload: bytes) -> bytes:
     return bytes([0x6E]) + did.to_bytes(2, "big")
 
 
-def reset_security():
-    state.unlocked = False
-    state.seed = None
-    state.attempts = 0
-    state.lockout_until = None
-
-
-def check_lockout():
-    if state.lockout_until is None:
-        return
-    if time.monotonic() < state.lockout_until:
-        raise UdsError(Nrc.REQUIRED_TIME_DELAY_NOT_EXPIRED)
-    state.lockout_until = None
-    state.attempts = 0
-
-
 def verify_key(key: bytes) -> bytes:
-    if state.seed is None:
+    session = state.session
+    if session.seed is None:
         raise UdsError(Nrc.REQUEST_SEQUENCE_ERROR)
-    if key == security_key(state.seed):
-        state.unlocked = True
-        state.seed = None
-        state.attempts = 0
+    if key == security_key(session.seed):
+        session.unlocked = True
+        session.seed = None
+        session.attempts = 0
         return bytes([0x67, 0x02])
-    state.attempts += 1
-    state.seed = os.urandom(8)
-    if state.attempts >= MAX_ATTEMPTS:
-        state.lockout_until = time.monotonic() + LOCKOUT_S
+    session.attempts += 1
+    session.seed = os.urandom(8)
+    session.unlocked = False
+    if session.attempts >= MAX_ATTEMPTS:
+        session.blocked = True
         raise UdsError(Nrc.EXCEEDED_NUMBER_OF_ATTEMPTS)
     raise UdsError(Nrc.INVALID_KEY)
 
@@ -167,13 +150,13 @@ def handle_security_access(payload: bytes) -> bytes:
         raise UdsError(Nrc.INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT)
     if state.session.type != SessionType.EXTENDED:
         raise UdsError(Nrc.SERVICE_NOT_SUPPORTED_IN_ACTIVE_SESSION)
+    if state.session.blocked:
+        raise UdsError(Nrc.EXCEEDED_NUMBER_OF_ATTEMPTS)
     sub = payload[1]
     if sub == 0x01:
-        check_lockout()
-        state.seed = os.urandom(8)
-        return bytes([0x67, 0x01]) + state.seed
+        state.session.seed = os.urandom(8)
+        return bytes([0x67, 0x01]) + state.session.seed
     if sub == 0x02:
-        check_lockout()
         return verify_key(payload[2:])
     raise UdsError(Nrc.SUB_FUNCTION_NOT_SUPPORTED)
 
@@ -184,5 +167,4 @@ def handle_sessions_expiration(ttl=5):
 
     if state.session.waits_for() > ttl:
         state.session = UdsSession(SessionType.DEFAULT)
-        reset_security()
         print("Session timeout - turning back to default")

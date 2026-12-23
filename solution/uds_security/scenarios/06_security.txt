@@ -15,16 +15,16 @@ unlock
 # write VIN after unlock -> 6E F1 90
 2E F1 90 57 44 44 32 30 35 30 34 32 31 52 31 32 33 34 35 36
 
-# 3x wrong key -> 35, 35, 36
+# 3x wrong key -> 35, 35, 36 (permanent block until new session)
 27 01
 27 02 00 00 00 00 00 00 00 00
 27 02 00 00 00 00 00 00 00 00
 27 02 00 00 00 00 00 00 00 00
 
-# during lockout -> 7F 27 37
+# blocked -> 7F 27 36
 27 01
 
-# back to default resets security and lockout
+# switching session resets security: 10 01 -> 10 03 -> unlock works
 10 01
 10 03
 unlock

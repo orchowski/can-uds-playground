@@ -9,6 +9,7 @@ from uds_sim.lib_kernel import recv_isotp, send_isotp
 from uds_sim.lib_uds import security_key
 
 SUBFUNCTION_SERVICES = (0x10, 0x3E)
+REQUEST_DELAY_S = 0.5
 
 
 def expects_no_response(req: bytes) -> bool:
@@ -71,6 +72,13 @@ def build_steps(args: list[str]) -> list[tuple[str, object]]:
 
 
 def run_request(bus: can.BusABC, req: bytes) -> bytes | None:
+    try:
+        return _run_request(bus, req)
+    finally:
+        time.sleep(REQUEST_DELAY_S)
+
+
+def _run_request(bus: can.BusABC, req: bytes) -> bytes | None:
     print(f"request:  {req.hex(' ')}")
     send_isotp(bus, req, TX, RX)
 
