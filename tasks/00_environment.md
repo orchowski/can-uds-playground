@@ -1,30 +1,30 @@
-# Zadanie 0 — Środowisko i magistrala wirtualna (L1/L2)
+# Task 0 — Environment and virtual bus (L1/L2)
 
-## Cel
+## Goal
 
-Zrozumieć, że CAN to **broadcast na wspólnej magistrali** — każdy węzeł widzi każdą
-ramkę, a nie ma adresowania typu „do kogo". Oraz przygotować `vcan0`.
+Understand that CAN is a **broadcast on a shared bus** — every node sees every
+frame, and there is no "to whom" kind of addressing. Also set up `vcan0`.
 
-## Wymagania wstępne
+## Prerequisites
 
-- Arch Linux, dostęp do `sudo`.
-- Moduły jądra `vcan` i `can-isotp`.
+- Arch Linux, `sudo` access.
+- Kernel modules `vcan` and `can-isotp`.
 
-## Teoria
+## Theory
 
-- `vcan0` to wirtualny interfejs CAN w jądrze — działa jak pętla zwrotna: co wrzucisz,
-  to zobaczysz. Ramki wyglądają identycznie jak na prawdziwym `can0`.
-- Nie ma arbitrażu ani realnych błędów magistrali, ale format ramek jest ten sam.
-- `can-utils` daje narzędzia: `candump` (podgląd), `cansend` (pojedyncza ramka),
-  `cangen` (generator ruchu).
+- `vcan0` is a virtual CAN interface in the kernel — it behaves like a loopback:
+  whatever you put in, you see. Frames look identical to a real `can0`.
+- There is no arbitration or real bus errors, but the frame format is the same.
+- `can-utils` provides the tools: `candump` (view), `cansend` (single frame),
+  `cangen` (traffic generator).
 
-## Kroki
+## Steps
 
-1. Doinstaluj narzędzia:
+1. Install the tools:
    ```bash
    sudo pacman -S can-utils
    ```
-2. Utwórz `setup_vcan.sh`:
+2. Create `setup_vcan.sh`:
    ```bash
    #!/usr/bin/env bash
    set -euo pipefail
@@ -34,40 +34,40 @@ ramkę, a nie ma adresowania typu „do kogo". Oraz przygotować `vcan0`.
    sudo ip link set up vcan0
    ip -details link show vcan0
    ```
-3. Nadaj prawa wykonania i uruchom:
+3. Make it executable and run it:
    ```bash
    chmod +x setup_vcan.sh
    ./setup_vcan.sh
    ```
-4. Terminal 1 — podglądaj magistralę:
+4. Terminal 1 — watch the bus:
    ```bash
    candump vcan0
    ```
-5. Terminal 2 — wyślij ramkę:
+5. Terminal 2 — send a frame:
    ```bash
    cansend vcan0 123#DEADBEEF
    ```
-6. Sprawdź, że w Terminalu 1 pojawiła się ramka `123 [8] DE AD BE EF ...`.
+6. Check that a frame `123 [8] DE AD BE EF ...` appeared in Terminal 1.
 
-## Kody / komendy
+## Codes / commands
 
-| Komenda                      | Znaczenie                         |
+| Command                      | Meaning                           |
 | ---------------------------- | --------------------------------- |
-| `ip link add ... type vcan`  | tworzy wirtualny interfejs CAN    |
-| `ip link set up vcan0`       | włącza interfejs                  |
-| `candump vcan0`              | wypisuje wszystkie ramki          |
-| `cansend vcan0 123#DEADBEEF` | wysyła ramkę ID=`0x123`, dane 4 B |
+| `ip link add ... type vcan`  | creates a virtual CAN interface   |
+| `ip link set up vcan0`       | brings the interface up           |
+| `candump vcan0`              | prints all frames                 |
+| `cansend vcan0 123#DEADBEEF` | sends a frame ID=`0x123`, data 4 B |
 
-## Definicja ukończenia
+## Definition of done
 
-- `setup_vcan.sh` przechodzi bez błędu, `vcan0` jest `UP`.
-- Wysłałeś ręcznie ramkę przez `cansend` i zobaczyłeś ją w `candump`.
-- Umiesz wyjaśnić: ID ramki, DLC, dane.
+- `setup_vcan.sh` runs without error and `vcan0` is `UP`.
+- You sent a frame manually with `cansend` and saw it in `candump`.
+- You can explain: frame ID, DLC, data.
 
-## Pułapki
+## Pitfalls
 
-- `ip link add` wymaga uprawnień → dlatego `sudo`.
-- Powtórne utworzenie `vcan0` daje błąd „File exists" → dlatego `|| true`.
-- `can-isotp` (moduł jądra) jest potrzebny tylko jeśli chcesz użyć surowego
-  socketu ISO-TP w jądrze; sam projekt używa `can-isotp` z Pythona, ale
-  `modprobe can-isotp` nie zaszkodzi.
+- `ip link add` needs privileges → hence `sudo`.
+- Creating `vcan0` again gives a "File exists" error → hence `|| true`.
+- `can-isotp` (kernel module) is only needed if you want to use the raw kernel
+  ISO-TP socket; the project itself uses `can-isotp` from Python, but
+  `modprobe can-isotp` does no harm.

@@ -1,26 +1,26 @@
-# Zadanie 3 — Szkielet serwera UDS + negatywne odpowiedzi (L7)
+# Task 3 — UDS server skeleton + negative responses (L7)
 
-## Cel
+## Goal
 
-Zbudować dyspozytor UDS: rozpoznaje SID, woła handler, zwraca SID+0x40 albo
-`7F <SID> <NRC>`. Zrozumieć standardową formę każdej wymiany.
+Build a UDS dispatcher: it recognizes the SID, calls a handler, and returns SID+0x40
+or `7F <SID> <NRC>`. Understand the standard shape of every exchange.
 
-## Wymagania wstępne
+## Prerequisites
 
-- Ukończone Zadanie 2 (masz `recv_isotp`/`send_isotp` w `ecu_sim.py`).
+- Task 2 completed (you have `recv_isotp`/`send_isotp` in `ecu_sim.py`).
 
-## Teoria
+## Theory
 
-- Żądanie: `<SID> [<subfunction>] [<dane>]`.
-- Pozytywna odpowiedź: `<SID+0x40> [...]`.
-- Negatywna: `7F <SID> <NRC>`.
-- Nieznany SID → `0x11` serviceNotSupported.
-- Znany SID, zła długość → `0x13` incorrectMessageLengthOrInvalidFormat.
-- „Pusta" usługa do testu: `0x3E` TesterPresent (`3E 00` → `7E 00`).
+- Request: `<SID> [<subfunction>] [<data>]`.
+- Positive response: `<SID+0x40> [...]`.
+- Negative: `7F <SID> <NRC>`.
+- Unknown SID → `0x11` serviceNotSupported.
+- Known SID, wrong length → `0x13` incorrectMessageLengthOrInvalidFormat.
+- An "empty" service for testing: `0x3E` TesterPresent (`3E 00` → `7E 00`).
 
-## Kroki
+## Steps
 
-1. W `ecu_sim.py` dodaj strukturę dyspozytora:
+1. In `ecu_sim.py` add the dispatcher structure:
    ```python
    HANDLERS = {}
 
@@ -32,9 +32,9 @@ Zbudować dyspozytor UDS: rozpoznaje SID, woła handler, zwraca SID+0x40 albo
 
    @handler(0x3E)
    def tester_present(req):
-       return bytes([0x7E, req[1]])   # echo subfunkcji
+       return bytes([0x7E, req[1]])   # echo the subfunction
    ```
-2. Dodaj pętlę obsługi:
+2. Add the handling loop:
    ```python
    def handle(req: bytes) -> bytes:
        if not req:
@@ -48,29 +48,29 @@ Zbudować dyspozytor UDS: rozpoznaje SID, woła handler, zwraca SID+0x40 albo
        except UdsError as e:
            return bytes([0x7F, sid, e.nrc])
    ```
-3. Zdefiniuj wyjątek i helper NRC:
+3. Define the exception and an NRC helper:
    ```python
    class UdsError(Exception):
        def __init__(self, nrc): self.nrc = nrc
    ```
-4. W `uds_raw.py`: wyślij `3E00` → oczekuj `7E 00`; wyślij `1003` (jeszcze nieobsłużone)
-   → oczekuj `7F 10 11`.
+4. In `uds_raw.py`: send `3E00` → expect `7E 00`; send `1003` (not handled yet)
+   → expect `7F 10 11`.
 
-## Kody / bajty
+## Codes / bytes
 
-| Żądanie | Odpowiedź  | Znaczenie                      |
-| ------- | ---------- | ------------------------------ |
-| `3E 00` | `7E 00`    | TesterPresent OK               |
-| `10 03` | `7F 10 11` | (na razie) usługa nieobsłużona |
-| `99`    | `7F 99 11` | nieznana usługa                |
+| Request | Response   | Meaning                          |
+| ------- | ---------- | -------------------------------- |
+| `3E 00` | `7E 00`    | TesterPresent OK                 |
+| `10 03` | `7F 10 11` | (for now) service not supported  |
+| `99`    | `7F 99 11` | unknown service                  |
 
-## Definicja ukończenia
+## Definition of done
 
-- Dyspozytor działa: znane SID-y wołają handler, nieznane dostają `7F .. 11`.
-- `0x3E 00` zwraca `7E 00`.
+- The dispatcher works: known SIDs call a handler, unknown ones get `7F .. 11`.
+- `0x3E 00` returns `7E 00`.
 
-## Pułapki
+## Pitfalls
 
-- Trzymaj NRC jako stałe (np. `NRC_SNS = 0x11`), nie magiczne liczby w kodzie.
-- Uważaj na `0x7F`: to i SID negatywnej odpowiedzi, i NRC `0x7F`
-  (serviceNotSupportedInActiveSession) — nie pomyl kontekstu.
+- Keep NRCs as constants (e.g. `NRC_SNS = 0x11`), not magic numbers in the code.
+- Watch out for `0x7F`: it is both the SID of a negative response and the NRC `0x7F`
+  (serviceNotSupportedInActiveSession) — don't mix up the context.

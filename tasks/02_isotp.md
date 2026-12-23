@@ -1,104 +1,105 @@
-# Zadanie 2 — ISO-TP własnymi rękami (L3/L4) — najważniejsze
+# Task 2 — ISO-TP by hand (L3/L4) — the most important one
 
-## Cel
+## Goal
 
-Zrozumieć segmentację ISO-TP (ISO 15765-2), budując **ręcznie** ramki dla payloadu
-większego niż 8 bajtów. Bez tego etapu UDS to magia.
+Understand ISO-TP segmentation (ISO 15765-2) by building frames **by hand** for a
+payload larger than 8 bytes. Without this stage, UDS is magic.
 
-## Wymagania wstępne
+## Prerequisites
 
-- Ukończone Zadanie 1.
-- `pip install can-isotp` (przyda się w kroku 6).
+- Task 1 completed.
+- `pip install can-isotp` (useful in step 6).
 
-## Teoria
+## Theory
 
-Zobacz `CHEATSHEET.md` sekcja 3. Skrót: bajt 0 (PCI) niesie typ ramki w górnym nibble.
+See `CHEATSHEET.md` section 3. In short: byte 0 (PCI) carries the frame type in the
+upper nibble.
 
-| Typ | PCI    | Opis                                                   |
-| --- | ------ | ------------------------------------------------------ |
-| SF  | `0x0L` | dane ≤ 7 B, L = długość                                |
-| FF  | `0x1H` | początek długiego komunikatu, H+L1 = 12-bitowa długość |
-| CF  | `0x2N` | kontynuacja, N = numer sekwencji                       |
-| FC  | `0x3F` | kontrola przepływu (status, BlockSize, STmin)          |
+| Type | PCI    | Description                                            |
+| ---- | ------ | ------------------------------------------------------ |
+| SF   | `0x0L` | data ≤ 7 B, L = length                                 |
+| FF   | `0x1H` | start of a long message, H+L1 = 12-bit length          |
+| CF   | `0x2N` | continuation, N = sequence number                      |
+| FC   | `0x3F` | flow control (status, BlockSize, STmin)                |
 
-## Kroki
+## Steps
 
-1. Zdefiniuj payload (17 B VIN): `WDB123456789012345` → ASCII:
+1. Define the payload (17-B VIN): `WDB123456789012345` → ASCII:
    ```
    57 44 42 31 32 33 34 35 36 37 38 39 30 31 32 33 34 35
    ```
-2. Zbuduj **First Frame** `0x10 0x11` + pierwsze 6 B:
+2. Build the **First Frame** `0x10 0x11` + the first 6 B:
    ```
    10 11 57 44 42 31 32 33
    ```
-   - `0x10` = FF z niczym w dolnym nibble; `0x11` = 17 (0x11) = długość.
-   - Pierwszy bajt danych to `0x11`, drugi `0x57` (`W`)… do `0x33` (`3`).
-3. Odbiorca wysyła **Flow Control** `30 00 00` (CTS, BS=0, STmin=0).
-4. Zbuduj **Consecutive Frames** po 7 B:
+   - `0x10` = FF with nothing in the low nibble; `0x11` = 17 (0x11) = length.
+   - The first data byte is `0x11`, the second `0x57` (`W`)… up to `0x33` (`3`).
+3. The receiver sends **Flow Control** `30 00 00` (CTS, BS=0, STmin=0).
+4. Build **Consecutive Frames** of 7 B each:
    - CF1 (SN=1): `21 34 35 36 37 38 39 30`
-   - CF2 (SN=2): `22 31 32 33 34 00 00 00` (ostatnie 4 B + pad)
-5. Wyślij te ramki ręcznie (`cansend` lub `bus.send`) i obejrzyj w `candump`.
-6. Zaimplementuj w `uds_raw.py` funkcję `send_isotp(payload)` oraz w `ecu_sim.py`
-   `recv_isotp()`, a następnie **to samo** zrób przez `can-isotp` i porównaj log.
-7. Napisz test: wyślij payload 17 B, odbierz z powrotem, porównaj z oryginałem.
+   - CF2 (SN=2): `22 31 32 33 34 00 00 00` (last 4 B + pad)
+5. Send these frames by hand (`cansend` or `bus.send`) and watch them in `candump`.
+6. Implement `send_isotp(payload)` in `uds_raw.py` and `recv_isotp()` in
+   `ecu_sim.py`, then do **the same** via `can-isotp` and compare the log.
+7. Write a test: send a 17-B payload, receive it back, compare with the original.
 
-## Kody / bajty
+## Codes / bytes
 
-| Ramka | Bajty                     | Rola                    |
-| ----- | ------------------------- | ----------------------- |
-| FF    | `10 11 57 44 42 31 32 33` | start, 6 B danych       |
-| FC    | `30 00 00`                | pozwolenie na nadawanie |
-| CF1   | `21 34 35 36 37 38 39 30` | bajty 7–13              |
-| CF2   | `22 31 32 33 34 00 00 00` | bajty 14–17 + pad       |
+| Frame | Bytes                     | Role                     |
+| ----- | ------------------------- | ------------------------ |
+| FF    | `10 11 57 44 42 31 32 33` | start, 6 B of data       |
+| FC    | `30 00 00`                | permission to send       |
+| CF1   | `21 34 35 36 37 38 39 30` | bytes 7–13               |
+| CF2   | `22 31 32 33 34 00 00 00` | bytes 14–17 + pad        |
 
-Podpowiedź: liczba CF = ceil((len − 6) / 7). Dla 17 B → ceil(11/7) = 2.
+Hint: number of CFs = ceil((len − 6) / 7). For 17 B → ceil(11/7) = 2.
 
-## Definicja ukończenia
+## Definition of done
 
-- Ręcznie wysłany 17-B VIN dociera w całości i widać całą sekwencję FF/FC/CF w `candump`.
-- Rozumiesz, czemu SN zawija 15→0 i czemu jest pad.
-- Wersja przez `can-isotp` daje identyczny efekt na magistrali.
+- The manually sent 17-B VIN arrives in full and the whole FF/FC/CF sequence is visible in `candump`.
+- You understand why SN wraps 15→0 and why there is padding.
+- The `can-isotp` version produces an identical effect on the bus.
 
-## Pułapki
+## Pitfalls
 
-- Pomylenie kolejności nibbli w FF (`0x11` to PEŁNA długość 17, nie „1 i 1").
-- Brak FC po stronie odbiorcy → nadawca (w trybie wait) nigdy nie wyśle CF.
-- Zły SN → odbiorca odrzuca CF i zgłasza błąd sekwencji.
-- Zapomniany pad → krótsza ramka niż 8 B (w vcan działa, ale odbiega od realiów).
+- Mixing up the nibble order in FF (`0x11` is the FULL length 17, not "1 and 1").
+- No FC on the receiver side → the sender (in wait mode) never sends a CF.
+- Wrong SN → the receiver drops the CF and reports a sequence error.
+- Forgotten padding → a frame shorter than 8 B (works on vcan, but deviates from reality).
 
 ## Todos
 
-### Nadawca (`lib.py`)
+### Sender (`lib.py`)
 
-- [x] single frame message zaimplementować
-- [x] zaimplementować header dla FF
-- [x] wysłanie FF
-- [x] waiter na FC
-- [x] chunkowanie paczki
-- [x] dodanie paddingu
-- [ ] wpiąć `wait_for_fc` przed wysłaniem CF (test: bez FC → `TimeoutError`)
-- [ ] obsłużyć statusy WT (`1`) i OVFLW (`2`) zamiast tylko CTS
-- [ ] (opcjonalnie) respektować STmin między CF
-- [ ] (opcjonalnie) długość > 0xFFF — FF escape z 4-bajtową długością
+- [x] implement the single frame message
+- [x] implement the FF header
+- [x] send FF
+- [x] waiter for FC
+- [x] chunking the payload
+- [x] adding padding
+- [ ] hook up `wait_for_fc` before sending CF (test: no FC → `TimeoutError`)
+- [ ] handle the WT (`1`) and OVFLW (`2`) statuses instead of only CTS
+- [ ] (optional) respect STmin between CFs
+- [ ] (optional) length > 0xFFF — FF escape with a 4-byte length
 
-### Odbiorca (`listener.py` / `recv_isotp`)
+### Receiver (`listener.py` / `recv_isotp`)
 
-- [x] SF → zwróć dane
-- [x] FF → odczytaj 12-bitową długość, zapisz pierwsze 6 B, wyślij FC
-      `30 00 00` na `RX`
-- [x] bufor i dopisywanie danych z CF
-- [x] walidacja SN (`(prev + 1) & 0x0F`),
-- [x] zakończ po `expected_len` i utnij pad (długość z FF, nie z DLC)
-- [x] nowy FF/SF w trakcie składania - detekcja
-- [x] timeout `N_Cr` między CF
-- [ ] (opcjonalnie) FC z BS/STmin innym niż 0
+- [x] SF → return the data
+- [x] FF → read the 12-bit length, store the first 6 B, send FC
+      `30 00 00` on `RX`
+- [x] buffer and append data from CF
+- [x] validate SN (`(prev + 1) & 0x0F`),
+- [x] finish after `expected_len` and trim the pad (length from FF, not from DLC)
+- [x] detect a new FF/SF during reassembly
+- [x] timeout `N_Cr` between CFs
+- [ ] (optional) FC with BS/STmin other than 0
 
-### Weryfikacja
+### Verification
 
-- [x] implementacja przez `can-isotp` i porównanie sekwencji na `candump`
+- [x] implementation via `can-isotp` and comparison of the sequence in `candump`
 
-# Wnioski
+# Conclusions
 
-- tylko paddingi się różnią, trochę niespójnie to zrobiłem bo FC u mnie nie ma paddingu a CF już tak
-- implementacja jest prosta choć ma kilka rzeczy do poprawy żeby wspierać pełen standard
-- kernelowe biblioteki mega ułatwiają życie i jeszcze działają szybciej - brać i używać tak po prostu
+- only the paddings differ; I did it a bit inconsistently because my FC has no padding but the CF does
+- the implementation is simple, though it has a few things to improve to support the full standard
+- kernel libraries make life much easier and are also faster — just take them and use them

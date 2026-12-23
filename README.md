@@ -1,112 +1,113 @@
-# EOL CAN/UDS Simulator — projekt do nauki CAN i UDS
+# EOL CAN/UDS Simulator — a project for learning CAN and UDS
 
-Projekt szkoleniowy: symulator sterownika (ECU) + automatyczny tester produkcyjny
-EOL (End Of Line), komunikujące się po wirtualnej magistrali CAN (`vcan0`) z użyciem
-ISO-TP (ISO 15765-2) i UDS (ISO 14229).
+Educational project: an ECU (controller) simulator + an automated EOL (End Of Line)
+production tester, communicating over a virtual CAN bus (`vcan0`) using ISO-TP
+(ISO 15765-2) and UDS (ISO 14229).
 
-Cel: nauczyć się **od surowej ramki CAN do raportu PASS/FAIL**, rozumiejąc każdy bajt
-i każdy kod błędu. Docelowy kontekst rozmowy: rola testera EOL w Mercedesie.
+Goal: learn **from a raw CAN frame all the way to a PASS/FAIL report**, understanding
+every byte and every error code. This is a purely didactic project — it has no
+workplace or production context.
 
-## Wymagania wstępne (Prerequisites)
+## Prerequisites
 
-Projekt działa wyłącznie na **Linuxie** (potrzebny SocketCAN i `vcan`). Poniżej
-konfiguracja zweryfikowana w tym repo.
+The project runs only on **Linux** (SocketCAN and `vcan` are required). The setup
+below was verified in this repo.
 
 ### System
 
-| Element | Minimum | Testowane tutaj |
+| Element | Minimum | Tested here |
 |---|---|---|
-| System | Linux z SocketCAN | Arch Linux |
-| Kernel | **5.10+** (moduł `can-isotp` w drzewie jądra); `vcan` od dawna w drzewie | `7.2.3-arch1-3` |
-| Uprawnienia | `sudo`/root — tworzenie `vcan0` i `modprobe` | — |
+| System | Linux with SocketCAN | Arch Linux |
+| Kernel | **5.10+** (`can-isotp` module is in the kernel tree); `vcan` has been in-tree for a long time | `7.2.3-arch1-3` |
+| Privileges | `sudo`/root — creating `vcan0` and `modprobe` | — |
 
-Moduły jądra sprawdzisz tak:
+Check the kernel modules like this:
 ```bash
-uname -r                              # wersja jądra
-modinfo vcan                          # moduł magistrali wirtualnej
-modinfo can-isotp                     # moduł ISO-TP (potrzebny od 5.10+)
+uname -r                              # kernel version
+modinfo vcan                          # virtual bus module
+modinfo can-isotp                     # ISO-TP module (needed from 5.10+)
 ```
 
-### Pakiety systemowe (Arch Linux)
+### System packages (Arch Linux)
 
 ```bash
 sudo pacman -S can-utils python python-pip
 ```
 
-| Pakiet | Po co |
+| Package | Why |
 |---|---|
-| `can-utils` | `candump`, `cansend`, `cangen` — podgląd i wysyłka ramek CAN |
-| `python` | interpreter (testowane na 3.14.8) |
-| `python-pip` | instalacja bibliotek z Pythona |
+| `can-utils` | `candump`, `cansend`, `cangen` — viewing and sending CAN frames |
+| `python` | interpreter (tested on 3.14.8) |
+| `python-pip` | installing Python libraries |
 
-Na innych dystrybucjach odpowiedniki: `can-utils` przez menedżer pakietów
-(np. `apt install can-utils`, `dnf install can-utils`).
+On other distributions use the equivalents: `can-utils` via your package manager
+(e.g. `apt install can-utils`, `dnf install can-utils`).
 
-### Pakiety Python
+### Python packages
 
 ```bash
 pip install -r requirements.txt
 ```
 
-| Pakiet | Rola |
+| Package | Role |
 |---|---|
-| `python-can` | dostęp do SocketCAN (magistrala, ramki) |
-| `can-isotp` | ISO-TP / ISO 15765-2 (segmentacja, Flow Control) |
-| `udsoncan` | klient UDS (ISO 14229) do testów EOL |
-| `pytest` | framework testowy (raport PASS/FAIL) |
+| `python-can` | SocketCAN access (bus, frames) |
+| `can-isotp` | ISO-TP / ISO 15765-2 (segmentation, Flow Control) |
+| `udsoncan` | UDS client (ISO 14229) for EOL tests |
+| `pytest` | test framework (PASS/FAIL report) |
 
-### Weryfikacja środowiska
+### Environment verification
 
 ```bash
 uname -r                 # >= 5.10
-python --version         # >= 3.9 (testowane 3.14)
-candump --version        # z can-utils
-sudo modprobe vcan can-isotp && echo "moduły OK"
+python --version         # >= 3.9 (tested 3.14)
+candump --version        # from can-utils
+sudo modprobe vcan can-isotp && echo "modules OK"
 ```
 
-## Jak korzystać z tego repo
+## How to use this repo
 
-1. Przeczytaj `CHEATSHEET.md` — to ściągawka z kodami (CAN, ISO-TP, UDS, NRC, DID).
-2. Zadania są w katalogu `tasks/`. **Rób je po kolei.**
-3. Każdy plik zadania zawiera: cel, teorię, kroki, konkretne bajty do wpisania,
-   definicję ukończenia i pułapki.
-4. Kod docelowo trzymamy w płaskich plikach w katalogu głównym (świadomy wybór:
-   mniej plików, szybciej się uczysz). Struktura jaka docelowo powstanie:
+1. Read `CHEATSHEET.md` — a quick reference of the codes (CAN, ISO-TP, UDS, NRC, DID).
+2. The tasks live in the `tasks/` directory. **Do them in order.**
+3. Each task file contains: goal, theory, steps, concrete bytes to type,
+   a definition of done, and pitfalls.
+4. Code is ultimately kept in flat files in the repo root (a deliberate choice:
+   fewer files, faster learning). The final structure:
 
 ```
 eol-can/
-├── README.md            # ten plik
-├── CHEATSHEET.md        # ściągawka kodów
-├── tasks/               # zadania (ten przewodnik)
-├── setup_vcan.sh        # inicjalizacja vcan0 + moduły jądra (Etap 0)
-├── ecu_sim.py           # serwer UDS — symulator sterownika (Etapy 1-8)
-├── uds_raw.py           # ręczny klient do puszczania pojedynczych żądań
-├── ecu_nvm.json         # "pamięć nieulotna" (VIN, DTC) — powstaje w runtime
+├── README.md            # this file
+├── CHEATSHEET.md        # code cheat sheet
+├── tasks/               # tasks (this guide)
+├── setup_vcan.sh        # vcan0 + kernel module init (Stage 0)
+├── ecu_sim.py           # UDS server — ECU simulator (Stages 1-8)
+├── uds_raw.py           # manual client for sending single requests
+├── ecu_nvm.json         # "non-volatile memory" (VIN, DTC) — created at runtime
 └── requirements.txt     # python-can, can-isotp, udsoncan, pytest
 ```
 
-## Zasady obowiązujące w projekcie
+## Project rules
 
-- Adresy diagnostyczne: tester wysyła na `0x7E0`, ECU odpowiada z `0x7E8`.
-- Klasyczny CAN: max 8 bajtów na ramkę. Dłuższe dane tnie ISO-TP.
-- Odpowiedź pozytywna UDS = SID + `0x40`. Odpowiedź negatywna = `7F <SID> <NRC>`.
+- Diagnostic addresses: the tester sends to `0x7E0`, the ECU responds from `0x7E8`.
+- Classic CAN: max 8 bytes per frame. Longer data is cut by ISO-TP.
+- Positive UDS response = SID + `0x40`. Negative response = `7F <SID> <NRC>`.
 
-## Kolejność etapów
+## Stage order
 
-| # | Zadanie | Plik | Efekt |
-|---|---------|------|-------|
-| 0 | Środowisko i `vcan0` | [tasks/00_environment.md](tasks/00_environment.md) | magistrala działa |
-| 1 | Ramka CAN z Pythona | [tasks/01_can_frame.md](tasks/01_can_frame.md) | nadaję/odbijam surowe ramki |
-| 2 | ISO-TP ręcznie | [tasks/02_isotp.md](tasks/02_isotp.md) | 17-B VIN jako FF/FC/CF |
-| 3 | Szkielet serwera UDS | [tasks/03_uds_skeleton.md](tasks/03_uds_skeleton.md) | SID+0x40 i NRC |
-| 4 | Sesje i keep-alive | [tasks/04_sessions.md](tasks/04_sessions.md) | `0x10`, `0x3E`, timer S3 |
-| 5 | DID: odczyt/zapis + NVM | [tasks/05_did_nvm.md](tasks/05_did_nvm.md) | `0x22`/`0x2E`, VIN |
+| # | Task | File | Result |
+|---|------|------|--------|
+| 0 | Environment and `vcan0` | [tasks/00_environment.md](tasks/00_environment.md) | the bus works |
+| 1 | CAN frame from Python | [tasks/01_can_frame.md](tasks/01_can_frame.md) | I send/receive raw frames |
+| 2 | ISO-TP by hand | [tasks/02_isotp.md](tasks/02_isotp.md) | 17-B VIN as FF/FC/CF |
+| 3 | UDS server skeleton | [tasks/03_uds_skeleton.md](tasks/03_uds_skeleton.md) | SID+0x40 and NRC |
+| 4 | Sessions and keep-alive | [tasks/04_sessions.md](tasks/04_sessions.md) | `0x10`, `0x3E`, S3 timer |
+| 5 | DID: read/write + NVM | [tasks/05_did_nvm.md](tasks/05_did_nvm.md) | `0x22`/`0x2E`, VIN |
 | 6 | SecurityAccess | [tasks/06_security.md](tasks/06_security.md) | `0x27` seed & key |
 
-## Ścieżka rozwoju (po ukończeniu)
+## Development path (after completion)
 
-- Port logiki sterownika na STM32 (wymaga rozdzielenia logiki UDS od transportu).
-- CAN FD (dłuższe ramki, inne wypełnienie).
-- DoIP (UDS po Ethernet/IP — standard nowych platform).
-- Flashowanie: `0x34` RequestDownload, `0x36` TransferData, `0x37` RequestTransferExit.
-- xCP / pomiar i kalibracja.
+- Port the ECU logic to STM32 (requires separating UDS logic from transport).
+- CAN FD (longer frames, different padding).
+- DoIP (UDS over Ethernet/IP — the standard on new platforms).
+- Flashing: `0x34` RequestDownload, `0x36` TransferData, `0x37` RequestTransferExit.
+- xCP / measurement and calibration.

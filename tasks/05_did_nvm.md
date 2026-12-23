@@ -1,26 +1,26 @@
-# Zadanie 5 — DID: odczyt i zapis (0x22 / 0x2E) + NVM
+# Task 5 — DID: read and write (0x22 / 0x2E) + NVM
 
-## Cel
+## Goal
 
-Zrozumieć adresowanie danych przez DID-y, wielokrotny odczyt oraz reguły dostępu
-do zapisu. Dodać „pamięć nieulotną" (emulacja EEPROM/flash).
+Understand addressing data via DIDs, multi-DID reads, and the access rules for
+writing. Add "non-volatile memory" (an EEPROM/flash emulation).
 
-## Wymagania wstępne
+## Prerequisites
 
-- Ukończone Zadanie 4 (sesje i blokada działają).
+- Task 4 completed (sessions and locking work).
 
-## Teoria
+## Theory
 
-- DID = 2 bajty. `0x22` może odczytać **wiele** DID-ów w jednym żądaniu.
-- `0x2E` zapisuje jeden DID; ochrona zapisu oparta o sesję i security.
-- VIN (`F190`, 17 B ASCII) wymaga extended + odblokowania (chroni przed
-  nieautoryzowaną zmianą numeru nadwozia).
-- Nieznany DID przy `0x22`/`0x2E` → `0x31` requestOutOfRange.
-- Zła długość przy `0x2E` → `0x13`.
+- A DID is 2 bytes. `0x22` can read **multiple** DIDs in a single request.
+- `0x2E` writes one DID; write protection is based on session and security.
+- VIN (`F190`, 17 B ASCII) requires extended + unlock (protects against
+  unauthorized changes to the body number).
+- Unknown DID on `0x22`/`0x2E` → `0x31` requestOutOfRange.
+- Wrong length on `0x2E` → `0x13`.
 
-## Kroki
+## Steps
 
-1. Zdefiniuj tabelę DID-ów:
+1. Define the DID table:
    ```python
    DIDS = {
        0xF186: ("session",    1),
@@ -29,7 +29,7 @@ do zapisu. Dodać „pamięć nieulotną" (emulacja EEPROM/flash).
        0xF190: ("vin",        17),
    }
    ```
-2. NVM w `ecu_nvm.json`:
+2. NVM in `ecu_nvm.json`:
    ```python
    def load_nvm():
        try:
@@ -37,7 +37,7 @@ do zapisu. Dodać „pamięć nieulotną" (emulacja EEPROM/flash).
        except FileNotFoundError:
            return {"vin": "WDB00000000000000"}
    ```
-3. Zaimplementuj `0x22`:
+3. Implement `0x22`:
    ```python
    @handler(0x22)
    def read_did(req):
@@ -49,7 +49,7 @@ do zapisu. Dodać „pamięć nieulotną" (emulacja EEPROM/flash).
            out += did.to_bytes(2, "big") + draft_value(did)
        return bytes(out)
    ```
-4. Zaimplementuj `0x2E` z kontrolą dostępu:
+4. Implement `0x2E` with access control:
    ```python
    @handler(0x2E)
    def write_did(req):
@@ -69,26 +69,26 @@ do zapisu. Dodać „pamięć nieulotną" (emulacja EEPROM/flash).
        return bytes([0x6E]) + did.to_bytes(2, "big")
    ```
 
-## Kody / bajty
+## Codes / bytes
 
-| Żądanie                          | Odpowiedź                   | Warunek       |
+| Request                          | Response                    | Condition     |
 | -------------------------------- | --------------------------- | ------------- |
-| `22 F1 90`                       | `62 F1 90 <17B>`            | zawsze        |
+| `22 F1 90`                       | `62 F1 90 <17B>`            | always        |
 | `22 F1 86 F1 90`                 | `62 F1 86 <1B> F1 90 <17B>` | multi-DID     |
-| `22 12 34`                       | `7F 22 31`                  | nieznany DID  |
-| `2E F1 90 <17B>` (default)       | `7F 2E 7F`                  | zła sesja     |
-| `2E F1 90 <17B>` (ext, locked)   | `7F 2E 33`                  | brak security |
-| `2E F1 90 <zła dł.>`             | `7F 2E 13`                  | zła długość   |
+| `22 12 34`                       | `7F 22 31`                  | unknown DID   |
+| `2E F1 90 <17B>` (default)       | `7F 2E 7F`                  | wrong session |
+| `2E F1 90 <17B>` (ext, locked)   | `7F 2E 33`                  | no security   |
+| `2E F1 90 <wrong len>`           | `7F 2E 13`                  | wrong length  |
 | `2E F1 90 <17B>` (ext, unlocked) | `6E F1 90`                  | OK            |
 
-## Definicja ukończenia
+## Definition of done
 
-- Odczyt VIN działa w każdej sesji.
-- Zapis przechodzi tylko w extended + unlocked, inaczej właściwe NRC.
-- Po restarcie `ecu_sim.py` VIN przetrwał (plik `ecu_nvm.json`).
+- The VIN read works in every session.
+- The write succeeds only in extended + unlocked; otherwise the proper NRC.
+- After restarting `ecu_sim.py` the VIN survived (the `ecu_nvm.json` file).
 
-## Pułapki
+## Pitfalls
 
-- Kolejność sprawdzeń ma znaczenie: nieznany DID → `0x31` **przed** kontrolą sesji.
-- Big-endian dla DID (`F1 90`, nie `90 F1`).
-- Multi-DID: poprawnie przesuwaj indeks o 2 bajty na DID.
+- The order of the checks matters: unknown DID → `0x31` **before** the session check.
+- Big-endian for the DID (`F1 90`, not `90 F1`).
+- Multi-DID: advance the index by 2 bytes per DID correctly.
