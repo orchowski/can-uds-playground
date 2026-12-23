@@ -71,15 +71,15 @@ do zapisu. Dodać „pamięć nieulotną" (emulacja EEPROM/flash).
 
 ## Kody / bajty
 
-| Żądanie | Odpowiedź | Warunek |
-|---|---|---|
-| `22 F1 90` | `62 F1 90 <17B>` | zawsze |
-| `22 F1 86 F1 90` | `62 F1 86 <1B> F1 90 <17B>` | multi-DID |
-| `22 12 34` | `7F 22 31` | nieznany DID |
-| `2E F1 90 <17B>` (default) | `7F 2E 7F` | zła sesja |
-| `2E F1 90 <17B>` (ext, locked) | `7F 2E 33` | brak security |
-| `2E F1 90 <zła dł.>` | `7F 2E 13` | zła długość |
-| `2E F1 90 <17B>` (ext, unlocked) | `6E F1 90` | OK |
+| Żądanie                          | Odpowiedź                   | Warunek       |
+| -------------------------------- | --------------------------- | ------------- |
+| `22 F1 90`                       | `62 F1 90 <17B>`            | zawsze        |
+| `22 F1 86 F1 90`                 | `62 F1 86 <1B> F1 90 <17B>` | multi-DID     |
+| `22 12 34`                       | `7F 22 31`                  | nieznany DID  |
+| `2E F1 90 <17B>` (default)       | `7F 2E 7F`                  | zła sesja     |
+| `2E F1 90 <17B>` (ext, locked)   | `7F 2E 33`                  | brak security |
+| `2E F1 90 <zła dł.>`             | `7F 2E 13`                  | zła długość   |
+| `2E F1 90 <17B>` (ext, unlocked) | `6E F1 90`                  | OK            |
 
 ## Definicja ukończenia
 

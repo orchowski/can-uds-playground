@@ -75,13 +75,12 @@ sudo modprobe vcan can-isotp && echo "moduły OK"
 
 ```
 eol-can/
-├── README.md            # ten plik (po Etapie 10 to Twój raport projektu)
+├── README.md            # ten plik
 ├── CHEATSHEET.md        # ściągawka kodów
 ├── tasks/               # zadania (ten przewodnik)
 ├── setup_vcan.sh        # inicjalizacja vcan0 + moduły jądra (Etap 0)
 ├── ecu_sim.py           # serwer UDS — symulator sterownika (Etapy 1-8)
 ├── uds_raw.py           # ręczny klient do puszczania pojedynczych żądań
-├── test_eol.py          # tester EOL w pytest + udsoncan (Etap 9)
 ├── ecu_nvm.json         # "pamięć nieulotna" (VIN, DTC) — powstaje w runtime
 └── requirements.txt     # python-can, can-isotp, udsoncan, pytest
 ```
@@ -91,10 +90,6 @@ eol-can/
 - Adresy diagnostyczne: tester wysyła na `0x7E0`, ECU odpowiada z `0x7E8`.
 - Klasyczny CAN: max 8 bajtów na ramkę. Dłuższe dane tnie ISO-TP.
 - Odpowiedź pozytywna UDS = SID + `0x40`. Odpowiedź negatywna = `7F <SID> <NRC>`.
-- Testy w `pytest` odpalamy **ręcznie w 3 terminalach** (nie ma auto-startu w fixture):
-  - T1: `python ecu_sim.py`
-  - T2: `candump vcan0`
-  - T3: `pytest -v test_eol.py`
 
 ## Kolejność etapów
 
@@ -107,10 +102,6 @@ eol-can/
 | 4 | Sesje i keep-alive | [tasks/04_sessions.md](tasks/04_sessions.md) | `0x10`, `0x3E`, timer S3 |
 | 5 | DID: odczyt/zapis + NVM | [tasks/05_did_nvm.md](tasks/05_did_nvm.md) | `0x22`/`0x2E`, VIN |
 | 6 | SecurityAccess | [tasks/06_security.md](tasks/06_security.md) | `0x27` seed & key |
-| 7 | DTC | [tasks/07_dtc.md](tasks/07_dtc.md) | `0x19`/`0x14` |
-| 8 | RoutineControl + `0x78` | [tasks/08_routine.md](tasks/08_routine.md) | `0x31` + responsePending |
-| 9 | Tester EOL (pytest) | [tasks/09_pytest_eol.md](tasks/09_pytest_eol.md) | raport PASS/FAIL |
-| 10 | Dokumentacja + log | [tasks/10_readme_docs.md](tasks/10_readme_docs.md) | README z adnotowanym candump |
 
 ## Ścieżka rozwoju (po ukończeniu)
 
