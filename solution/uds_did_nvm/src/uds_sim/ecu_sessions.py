@@ -1,7 +1,7 @@
 import time
 from enum import IntEnum
 
-from uds_sim.consts import Nrc
+from uds_sim.consts import DIDS, Nrc
 
 
 class UdsError(Exception):
