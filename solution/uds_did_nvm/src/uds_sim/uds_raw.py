@@ -89,9 +89,7 @@ def run_request(bus: can.BusABC, req: bytes):
 
 def main():
     if len(sys.argv) < 2:
-        raise SystemExit(
-            "usage: uv run uds_raw <hex request... | scenario file>"
-        )
+        raise SystemExit("usage: uv run uds_raw <hex request... | scenario file>")
 
     steps = build_steps(sys.argv[1:])
     bus = can.Bus(interface="socketcan", channel="vcan0")

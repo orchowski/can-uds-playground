@@ -4,13 +4,20 @@ from uds_sim.consts import NEGATIVE_RESPONSE, RX, TX, Nrc
 from uds_sim.ecu_sessions import (
     UdsError,
     handle_diagnostic_session_control,
+    handle_read_data_by_id,
     handle_sessions_expiration,
     handle_tester_present,
+    handle_write_data_by_id,
 )
 from uds_sim.lib_kernel import recv_isotp, send_isotp
 from uds_sim.lib_uds import sid
 
-HANDLERS = {0x3E: handle_tester_present, 0x10: handle_diagnostic_session_control}
+HANDLERS = {
+    0x3E: handle_tester_present,
+    0x10: handle_diagnostic_session_control,
+    0x22: handle_read_data_by_id,
+    0x2E: handle_write_data_by_id,
+}
 
 
 def handle(uds_payload: bytes) -> bytes | None:

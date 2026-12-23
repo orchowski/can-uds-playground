@@ -2,6 +2,7 @@ import time
 from enum import IntEnum
 
 from uds_sim.consts import DIDS, Nrc
+from uds_sim.ecu_nvm import load_nvm, save_nvm
 
 
 class UdsError(Exception):
@@ -58,9 +59,57 @@ def handle_diagnostic_session_control(payload: bytes) -> bytes:
     if sub not in [session_type.value for session_type in SessionType]:
         raise UdsError(Nrc.SUB_FUNCTION_NOT_SUPPORTED)
     state.session = UdsSession(SessionType(sub))
+    print(f"session {state.session.type}")
     #             +x40,sess, max resp t, timeout
     #                           2B           2B
     return bytes([0x50, sub, 0x00, 0x32, 0x01, 0xF4])
+
+
+def handle_read_data_by_id(payload: bytes) -> bytes:
+    state.session.touch()
+    dids = [list(payload[i : i + 2]) for i in range(1, len(payload), 2)]
+    if not dids or any(len(did) != 2 for did in dids):
+        raise UdsError(Nrc.INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT)
+    memory = load_nvm()
+    out = bytearray([0x62])
+    for did in dids:
+        did_int = int.from_bytes(did, "big")
+        info = DIDS.get(did_int)
+        if info is None:
+            raise UdsError(Nrc.REQUEST_OUT_OF_RANGE)
+        name, size = info
+        value = memory[name]
+        if isinstance(value, int):
+            value = value.to_bytes(size, "big")
+        else:
+            value = value.encode("ascii")
+        if len(value) != size:
+            raise UdsError(Nrc.REQUEST_OUT_OF_RANGE)
+        out += did_int.to_bytes(2, "big") + value
+    return bytes(out)
+
+
+def handle_write_data_by_id(payload: bytes) -> bytes:
+    state.session.touch()
+    print(f"session used for write : {state.session.type}")
+    if len(payload) < 3:
+        raise UdsError(Nrc.INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT)
+    did = int.from_bytes(payload[1:3], "big")
+    info = DIDS.get(did)
+    if info is None:
+        print("no did")
+        raise UdsError(Nrc.REQUEST_OUT_OF_RANGE)
+    name, size = info
+    value = payload[3:]
+    if did == 0xF190:
+        if state.session.type != SessionType.EXTENDED:
+            raise UdsError(Nrc.SERVICE_NOT_SUPPORTED_IN_ACTIVE_SESSION)
+        if len(value) != size:
+            raise UdsError(Nrc.INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT)
+        nvm = load_nvm()
+        nvm[name] = value.decode("ascii")
+        save_nvm(nvm)
+    return bytes([0x6E]) + did.to_bytes(2, "big")
 
 
 def handle_sessions_expiration(ttl=5):
